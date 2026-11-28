@@ -15,6 +15,9 @@
 #include "FastbootUsb.h"
 #include "FastbootVars.h"
 
+#define FB_STAGE_ADDRESS  0x02064000
+#define FB_STAGE_SIZE     0x400
+
 VOID
 FbDropDownload (VOID)
 {
@@ -133,6 +136,37 @@ CmdUpload (IN CONST CHAR8 *Arg)
     return;
   }
 
+  FB_OKAY ("");
+}
+
+STATIC
+VOID
+CmdStage (IN CONST CHAR8 *Arg)
+{
+  EFI_STATUS Status;
+
+  FbDropDownload ();
+
+  Status = gFb.Usb->AllocateTransferBuffer (
+                              gFb.Usb,
+                              ALIGN_VALUE (FB_STAGE_SIZE, SIZE_4KB),
+                              (VOID **)&gFb.DownloadBuf
+                              );
+  if (EFI_ERROR (Status)) {
+    gFb.DownloadBuf = NULL;
+    FB_FAIL ("not enough memory");
+    return;
+  }
+
+  CopyMem (
+    gFb.DownloadBuf,
+    (VOID *)(UINTN)FB_STAGE_ADDRESS,
+    FB_STAGE_SIZE
+    );
+  gFb.DownloadSize     = FB_STAGE_SIZE;
+  gFb.DownloadReceived = FB_STAGE_SIZE;
+
+  Print (L"  staged %u bytes from 0x%08x\n", FB_STAGE_SIZE, FB_STAGE_ADDRESS);
   FB_OKAY ("");
 }
 
@@ -467,6 +501,7 @@ STATIC CONST FB_COMMAND  mCommands[] = {
   { "reboot",             TRUE,  CmdReboot    },
   { "reboot-bootloader",  TRUE,  CmdReboot    },
   { "oem poweroff",       TRUE,  CmdPoweroff  },
+  { "oem stage",          TRUE,  CmdStage     },
 };
 
 STATIC
