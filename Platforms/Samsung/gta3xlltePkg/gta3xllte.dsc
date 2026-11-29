@@ -24,10 +24,13 @@
   SKUID_IDENTIFIER               = DEFAULT
   FLASH_DEFINITION               = gta3xlltePkg/gta3xllte.fdf
   USE_CUSTOM_DISPLAY_DRIVER      = 0
+  # Set TRUE only with a Carbon USB_UART=1 binary. Takes USB at ReadyToBoot.
+  DEFINE CARBON_USB_DEBUG         = TRUE
 
 !include S5E7885Pkg/S5E7885Pkg.dsc.inc
 
 [PcdsFixedAtBuild]
+  gSamsungPkgTokenSpaceGuid.PcdCarbonUsbDebugEnable|$(CARBON_USB_DEBUG)
   #
   # DDR Memory
   #
@@ -82,3 +85,9 @@
   #
   SiliciumPkg/Drivers/KeypadDxe/KeypadDxe.inf
   SiliciumPkg/Drivers/KeypadDeviceDxe/KeypadDeviceDxe.inf
+
+!if $(CARBON_USB_DEBUG) == TRUE
+[LibraryClasses.common.DXE_DRIVER, LibraryClasses.common.UEFI_APPLICATION]
+  FrameBufferSerialMirrorLib|SiliciumPkg/Library/FrameBufferSerialPortLib/FrameBufferSerialMirrorLib.inf
+  SerialPortLib|SamsungPkg/Library/CarbonSerialPortLib/CarbonSerialPortLib.inf
+!endif

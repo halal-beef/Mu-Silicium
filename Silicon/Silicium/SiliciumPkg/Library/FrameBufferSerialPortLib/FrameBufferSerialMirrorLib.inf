@@ -1,0 +1,32 @@
+[Defines]
+  INF_VERSION                    = 0x00010005
+  BASE_NAME                      = FrameBufferSerialMirrorLib
+  FILE_GUID                      = BCB6D220-AE71-48B2-88D6-C54327998C92
+  MODULE_TYPE                    = BASE
+  VERSION_STRING                 = 1.0
+  LIBRARY_CLASS                  = FrameBufferSerialMirrorLib
+
+[Sources]
+  FrameBufferSerialPortLib.c
+
+[Packages]
+  ArmPkg/ArmPkg.dec
+  MdePkg/MdePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+
+[LibraryClasses]
+  ArmLib
+  BaseMemoryLib
+  CacheMaintenanceLib
+  MemoryMapHelperLib
+  TimerLib
+
+[FixedPcd]
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferColorDepth
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferDelay
+
+# Reuse the renderer under separate entry-point names for a mirroring port.
+[BuildOptions]
+  *_*_AARCH64_CC_FLAGS = -DSerialPortWrite=FrameBufferSerialPortWrite -DSerialPortRead=FrameBufferSerialPortRead -DSerialPortPoll=FrameBufferSerialPortPoll -DSerialPortInitialize=FrameBufferSerialPortInitialize -DSerialPortSetControl=FrameBufferSerialPortSetControl -DSerialPortGetControl=FrameBufferSerialPortGetControl -DSerialPortSetAttributes=FrameBufferSerialPortSetAttributes

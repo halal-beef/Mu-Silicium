@@ -6,6 +6,7 @@
 #include <Library/ArmSmcLib.h>
 
 #include "HypLoader.h"
+#include <Library/CarbonUsbDebug.h>
 
 EFI_STATUS
 StartHyp (IN EFI_PHYSICAL_ADDRESS Entry)
@@ -92,7 +93,8 @@ HypLoaderEntry (
   if (EFI_ERROR (Status)) {
     // Free Memory
     gBS->FreePages (HypBase, HypLength);
+    return Status;
   }
 
-  return EFI_SUCCESS;
+  return CarbonUsbDebugPrepare ();
 }

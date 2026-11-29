@@ -37,6 +37,10 @@
   gArmPlatformTokenSpaceGuid.PcdCoreCount|8
   gArmPlatformTokenSpaceGuid.PcdClusterCount|2
 
+  # BL31 uses this stride to give each secondary a separate EL2 stack.
+  # Carbon reserves seven additional 8 KiB stacks above the boot-core SP.
+  gSamsungPkgTokenSpaceGuid.PcdVmmStackOffset|0x2000
+
   #
   # GIC
   #

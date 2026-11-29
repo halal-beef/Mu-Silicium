@@ -1,6 +1,7 @@
 #include <Library/BaseLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/DebugLib.h>
+#include <Library/IoLib.h>
 #include <Library/MemoryAllocationLib.h>
 #include <Library/PcdLib.h>
 #include <Library/PrintLib.h>
@@ -16,7 +17,7 @@
 #include "FastbootVars.h"
 
 #define FB_STAGE_ADDRESS  0x02064000
-#define FB_STAGE_SIZE     0x400
+#define FB_STAGE_SIZE     0x1418
 
 VOID
 FbDropDownload (VOID)
@@ -158,11 +159,22 @@ CmdStage (IN CONST CHAR8 *Arg)
     return;
   }
 
-  CopyMem (
-    gFb.DownloadBuf,
-    (VOID *)(UINTN)FB_STAGE_ADDRESS,
-    FB_STAGE_SIZE
-    );
+CopyMem (
+  gFb.DownloadBuf,
+  (VOID *)(UINTN)0x02064000,
+  0x1400
+  );
+CopyMem (
+  (UINT8 *)gFb.DownloadBuf + 0x1400,
+  (VOID *)(UINTN)0x104400B0,
+  0x0C
+  );
+CopyMem (
+  (UINT8 *)gFb.DownloadBuf + 0x140C,
+  (VOID *)(UINTN)0x105400B0,
+  0x0C
+  );
+
   gFb.DownloadSize     = FB_STAGE_SIZE;
   gFb.DownloadReceived = FB_STAGE_SIZE;
 
@@ -487,6 +499,24 @@ CmdSetActive (IN CONST CHAR8 *Arg)
   FB_FAIL ("device has no A/B slots");
 }
 
+STATIC
+VOID
+CmdDump (IN CONST CHAR8 *Arg)
+{
+  FB_INFO ("tmu: 0x%llx", *(UINT64 *)0x10070000);
+  FB_INFO ("tmu2: 0x%llx", *(UINT64 *)0x10074000);
+  FB_OKAY ("");
+}
+
+STATIC
+VOID
+CmdGicTargets (IN CONST CHAR8 *Arg)
+{
+  // Read the running CPU's banked target mask; do not change GIC state.
+  FB_INFO ("GICD_ITARGETSR0: 0x%08x", MmioRead32 (0x12301800));
+  FB_OKAY ("");
+}
+
 STATIC CONST FB_COMMAND  mCommands[] = {
   // Prefix               Exact  Handler
   { "getvar:",            FALSE, CmdGetVar    },
@@ -501,6 +531,8 @@ STATIC CONST FB_COMMAND  mCommands[] = {
   { "reboot",             TRUE,  CmdReboot    },
   { "reboot-bootloader",  TRUE,  CmdReboot    },
   { "oem poweroff",       TRUE,  CmdPoweroff  },
+  { "oem dump",           TRUE,  CmdDump      },
+  { "oem gic-targets",    TRUE,  CmdGicTargets },
   { "oem stage",          TRUE,  CmdStage     },
 };
 

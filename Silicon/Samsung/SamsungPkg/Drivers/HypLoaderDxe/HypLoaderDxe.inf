@@ -8,6 +8,7 @@
 
 [Sources]
   HypLoader.c
+  HypUsbDebug.c
 
 [Packages]
   MdePkg/MdePkg.dec
@@ -22,10 +23,21 @@
   BaseMemoryLib
   ArmSmcLib
   PcdLib
+  UefiLib
 
 [FixedPcd]
+  gSamsungPkgTokenSpaceGuid.PcdCarbonUsbDebugEnable
   gSamsungPkgTokenSpaceGuid.PcdHypFile
   gSamsungPkgTokenSpaceGuid.PcdVmmStackOffset
+
+[Guids]
+  gEfiEventReadyToBootGuid
+  gEfiEventExitBootServicesGuid
+  gCarbonUsbDebugInfoGuid
+
+[Protocols]
+  gEfiAcpiTableProtocolGuid
+  gEfiUsbFunctionIoProtocolGuid
 
 [Depex]
   TRUE

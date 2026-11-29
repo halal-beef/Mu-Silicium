@@ -1,4 +1,5 @@
 #include <Library/BaseLib.h>
+#include <Library/CarbonUsbDebug.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/CacheMaintenanceLib.h>
 #include <Library/DebugLib.h>
@@ -704,6 +705,12 @@ Dwc3StartController (IN EFI_USBFN_IO_PROTOCOL *This)
 
   if (This == NULL) {
     return EFI_INVALID_PARAMETER;
+  }
+
+  for (UINTN I = 0; I < gST->NumberOfTableEntries; I++) {
+    if (CompareGuid (&gST->ConfigurationTable[I].VendorGuid, &gCarbonUsbDebugInfoGuid)) {
+      return EFI_ACCESS_DENIED;
+    }
   }
 
   Dev = DWC3_DEV_FROM_PROTOCOL (This);

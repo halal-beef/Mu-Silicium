@@ -31,6 +31,9 @@
   UefiDriverEntryPoint
   UefiLib
 
+[Guids]
+  gCarbonUsbDebugInfoGuid
+
 [Protocols]
   gEfiUsbFunctionIoProtocolGuid                 ## PRODUCES
   gEfiChipInfoProtocolGuid                      ## CONSUMES
