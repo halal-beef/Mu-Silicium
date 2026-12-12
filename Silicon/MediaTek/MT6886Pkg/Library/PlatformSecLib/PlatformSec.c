@@ -26,6 +26,24 @@ DisableWatchDogTimer ()
 }
 
 VOID
+EnableConstantBlending ()
+{
+  EFI_STATUS                   Status;
+  EFI_MEMORY_REGION_DESCRIPTOR OvlRegion;
+
+  // Locate "Display OVL" Memory Region
+  Status = LocateMemoryRegionByName ("Display OVL", &OvlRegion);
+  if (EFI_ERROR (Status)) {
+    return;
+  }
+
+  // Enable Constant Blending
+  MmioOr32 (OvlRegion.Address + OVL_PITCH_OFFSET (0), OVL_CONST_BLEND);
+}
+
+VOID
 PlatformInitialize ()
 {
+  DisableWatchDogTimer();
+  EnableConstantBlending ();
 }
