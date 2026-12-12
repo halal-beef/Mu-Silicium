@@ -63,7 +63,7 @@ SpmiRead8 (
     goto Exit;
   }
 
-  Command = (PMIF_CMD_REG << PMIF_CMD_SHIFT) |
+  Command = (PMIF_CMD_EXT_REG_LONG << PMIF_CMD_SHIFT) |
             ((UINT32)SlaveId << PMIF_SID_SHIFT) |
             Address;
 
@@ -106,7 +106,7 @@ SpmiWrite8 (
   }
 
   MmioWrite32 (mPmifRegion.Address + gSpmiPlatformInfo.RegisterOffset[SpmiSwinfWriteData], Value);
-  Command = (PMIF_CMD_REG << PMIF_CMD_SHIFT) |
+  Command = (PMIF_CMD_EXT_REG_LONG << PMIF_CMD_SHIFT) |
             PMIF_WRITE_FLAG |
             ((UINT32)SlaveId << PMIF_SID_SHIFT) |
             Address;
