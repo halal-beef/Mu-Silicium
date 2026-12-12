@@ -7,26 +7,19 @@
 #include <Library/IoLib.h>
 #include <Library/MemoryMapHelperLib.h>
 
-#include <Protocol/MtkPmic.h>
-
 //
 // Keypad Matrix Registers
 //
-#define KP_MEM1  0x04
+#define KP_MEM1       0x04
+#define KP_MEM_STRIDE 0x04
+#define KP_MEM_COUNT  5
+#define KEY_VOLUME_DOWN 0x00
 
-MTK_PMIC_PROTOCOL            *mPmicProtocol;
-EFI_MEMORY_REGION_DESCRIPTOR  mKeypadRegion;
-
-typedef enum {
-  KEY_TYPE_UNKNOWN,
-  KEY_TYPE_MATRIX,
-  KEY_TYPE_PMIC,
-} KEY_TYPE;
+STATIC EFI_MEMORY_REGION_DESCRIPTOR mKeypadRegion;
 
 typedef struct {
   KEY_CONTEXT EfiKeyContext;
-  KEY_TYPE    Type;
-  UINT32      Pin;
+  UINT32      HardwareKey;
 } KEY_CONTEXT_PRIVATE;
 
 UINTN gBitmapScanCodes[BITMAP_NUM_WORDS(0x18)]    = {0};
@@ -194,8 +187,7 @@ STATIC
 VOID
 KeypadInitializeKeyContextPrivate (KEY_CONTEXT_PRIVATE *Context)
 {
-  Context->Type = KEY_TYPE_UNKNOWN;
-  Context->Pin = 0;
+  Context->HardwareKey = 0;
 }
 
 STATIC
@@ -217,13 +209,25 @@ STATIC
 BOOLEAN
 KeypadMatrixKeyPressed (UINT32 HwKeyCode)
 {
-  UINT32 State;
+  UINTN  RegisterIndex;
+  UINTN  RegisterOffset;
+  UINT16 State;
+  UINT16 KeyMemory[KP_MEM_COUNT];
+  UINTN  Index;
 
-  // Read the Register which holds the Key
-  State = MmioRead32 (mKeypadRegion.Address + KP_MEM1 + (HwKeyCode / 16) * 4);
+  RegisterIndex = HwKeyCode / 16;
+  if (RegisterIndex >= KP_MEM_COUNT) {
+    return FALSE;
+  }
 
-  // A Bit is 1 if the Key is released, 0 if it's pressed
-  return (State & (1U << (HwKeyCode % 16))) == 0;
+  for (Index = 0; Index < KP_MEM_COUNT; Index++) {
+    RegisterOffset = KP_MEM1 + Index * KP_MEM_STRIDE;
+    KeyMemory[Index] = MmioRead16 (mKeypadRegion.Address + RegisterOffset);
+  }
+
+  State = KeyMemory[RegisterIndex];
+
+  return (State & (1 << (HwKeyCode % 16))) == 0;
 }
 
 RETURN_STATUS
@@ -239,35 +243,18 @@ KeypadDeviceConstructor ()
     KeypadInitializeKeyContextPrivate(KeyList[Index]);
   }
 
-  // Locate Keypad Memory Region
+  // Locate Keypad region.
   Status = LocateMemoryRegionByName ("Keypad", &mKeypadRegion);
   if (EFI_ERROR (Status)) {
-    DEBUG ((EFI_D_ERROR, "Failed to Locate Keypad Memory Region! Status = %r\n", Status));
-    return RETURN_NOT_FOUND;
-  }
-
-  // Locate Pmic Protocol
-  Status = gBS->LocateProtocol (&gMediaTekPmicProtocolGuid, NULL, (VOID *)&mPmicProtocol);
-  if (EFI_ERROR (Status)) {
-    DEBUG ((EFI_D_ERROR, "Failed to Locate PMIC Protocol! Status = %r\n", Status));
+    DEBUG ((EFI_D_ERROR, "Failed to locate Keypad MMIO region: %r\n", Status));
     return RETURN_NOT_FOUND;
   }
 
   // Configure keys
-  /// Volume Up Button
-  StaticContext       = KeypadKeyCodeToKeyContext (115);
-  StaticContext->Type = KEY_TYPE_PMIC;
-  StaticContext->Pin = 0;
 
   /// Volume Down Button
-  StaticContext       = KeypadKeyCodeToKeyContext (116);
-  StaticContext->Type = KEY_TYPE_MATRIX;
-  StaticContext->Pin = 0;
-
-  /// Power Button
-  StaticContext       = KeypadKeyCodeToKeyContext (117);
-  StaticContext->Type = KEY_TYPE_PMIC;
-  StaticContext->Pin = 1;
+  StaticContext              = KeypadKeyCodeToKeyContext (116);
+  StaticContext->HardwareKey = KEY_VOLUME_DOWN;
 
   return RETURN_SUCCESS;
 }
@@ -276,14 +263,8 @@ EFI_STATUS
 EFIAPI
 KeypadDeviceReset (KEYPAD_DEVICE_PROTOCOL *This)
 {
-  LibKeyInitializeKeyContext(&KeyContextVolumeUp.EfiKeyContext);
-  KeyContextVolumeUp.EfiKeyContext.KeyData.Key.ScanCode   = SCAN_UP;
-
   LibKeyInitializeKeyContext(&KeyContextVolumeDown.EfiKeyContext);
   KeyContextVolumeDown.EfiKeyContext.KeyData.Key.ScanCode = SCAN_DOWN;
-
-  LibKeyInitializeKeyContext(&KeyContextPower.EfiKeyContext);
-  KeyContextPower.EfiKeyContext.KeyData.Key.UnicodeChar   = CHAR_CARRIAGE_RETURN;
 
   return EFI_SUCCESS;
 }
@@ -294,31 +275,15 @@ KeypadDeviceGetKeys (
   KEYPAD_RETURN_API      *KeypadReturnApi,
   UINT64                  Delta)
 {
-  BOOLEAN     IsPressed = FALSE;
+  KEY_CONTEXT_PRIVATE *Context;
 
-  if (mPmicProtocol == NULL) {
-    return EFI_SUCCESS;
-  }
-  
-  for (UINTN Index = 0; Index < (sizeof(KeyList) / sizeof(KeyList[0])); Index++) {
-    KEY_CONTEXT_PRIVATE *Context = KeyList[Index];
-
-    if (Context->Type == KEY_TYPE_PMIC) {
-      if (Context->Pin == 0) {
-        mPmicProtocol->HomeButtonPressed(&IsPressed);
-      } else if (Context->Pin == 1) {
-        mPmicProtocol->PowerButtonPressed(&IsPressed);
-      } else {
-        continue;
-      }
-    } else if (Context->Type == KEY_TYPE_MATRIX) {
-      IsPressed = KeypadMatrixKeyPressed (Context->Pin);
-    } else {
-      continue;
-    }
-
-    LibKeyUpdateKeyStatus (&Context->EfiKeyContext, KeypadReturnApi, IsPressed, Delta);
-  }
+  Context = &KeyContextVolumeDown;
+  LibKeyUpdateKeyStatus (
+    &Context->EfiKeyContext,
+    KeypadReturnApi,
+    KeypadMatrixKeyPressed (Context->HardwareKey),
+    Delta
+    );
 
   return EFI_SUCCESS;
 }

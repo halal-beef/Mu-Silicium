@@ -21,6 +21,3 @@
   BaseMemoryLib
   UefiLib
   DebugLib
-
-[Protocols]
-  gMediaTekPmicProtocolGuid

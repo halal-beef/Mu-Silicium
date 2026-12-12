@@ -64,7 +64,7 @@
   #
   # Input Libraries
   #
-  #KeypadDeviceLib|pacmanPkg/Library/KeypadDeviceLib/KeypadDeviceLib.inf
+  KeypadDeviceLib|pacmanPkg/Library/KeypadDeviceLib/KeypadDeviceLib.inf
 
 [Components]
   #
@@ -75,5 +75,5 @@
   #
   # Input
   #
-  #SiliciumPkg/Drivers/KeypadDxe/KeypadDxe.inf
-  #SiliciumPkg/Drivers/KeypadDeviceDxe/KeypadDeviceDxe.inf
+  SiliciumPkg/Drivers/KeypadDxe/KeypadDxe.inf
+  SiliciumPkg/Drivers/KeypadDeviceDxe/KeypadDeviceDxe.inf
