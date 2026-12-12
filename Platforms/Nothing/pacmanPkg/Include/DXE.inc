@@ -22,6 +22,7 @@
   INF ArmPkg/Drivers/ArmGicDxe/ArmGicDxe.inf
   INF ArmPkg/Drivers/TimerDxe/TimerDxe.inf
 
+  INF MediaTekPkg/Drivers/SpmiDxe/SpmiDxe.inf
   # INF MediaTekPkg/Drivers/PmicWrapperDxe/PmicWrapperDxe.inf
   # INF MediaTekPkg/Drivers/MT6328PmicDxe/MT6328PmicDxe.inf
 
