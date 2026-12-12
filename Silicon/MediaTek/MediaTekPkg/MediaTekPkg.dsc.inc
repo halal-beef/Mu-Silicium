@@ -36,15 +36,20 @@
   #
   MsdcImplLib|MediaTekNullPkg/Library/MsdcImplNullLib/MsdcImplNullLib.inf
 
+  #
+  # PMIC Libraries
+  #
+  PmicWrapperImplLib|MediaTekNullPkg/Library/PmicWrapperImplNullLib/PmicWrapperImplNullLib.inf
+
 [Components]
   #
   # Custom Drivers
   #
-!if 0
   MediaTekPkg/Drivers/GpioDxe/GpioDxe.inf
   MediaTekPkg/Drivers/ClockDxe/ClockDxe.inf
   MediaTekPkg/Drivers/PmicWrapperDxe/PmicWrapperDxe.inf
+  MediaTekPkg/Drivers/SpmiDxe/SpmiDxe.inf
   MediaTekPkg/Drivers/MT6358PmicDxe/MT6358PmicDxe.inf
   MediaTekPkg/Drivers/MT6328PmicDxe/MT6328PmicDxe.inf
+  MediaTekPkg/Drivers/MT6363PmicDxe/MT6363PmicDxe.inf
   MediaTekPkg/Drivers/MsdcDxe/MsdcDxe.inf
-!endif
