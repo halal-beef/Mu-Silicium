@@ -40,8 +40,6 @@
   gSiliciumPkgTokenSpaceGuid.PcdTimerFreqOverwrite|13000000
 
 [LibraryClasses]
-  SpmiImplLib|MT6886Pkg/Library/SpmiImplLib/SpmiImplLib.inf
-
   #
   # Graphic Libraries
   #
@@ -52,5 +50,12 @@
   #
   PlatformSecLib|MT6886Pkg/Library/PlatformSecLib/PlatformSecLib.inf
 
-[Components]
-  MediaTekPkg/Drivers/SpmiDxe/SpmiDxe.inf
+  #
+  # PMIC Libraries
+  #
+  SpmiImplLib|MT6886Pkg/Library/SpmiImplLib/SpmiImplLib.inf
+
+  #
+  # GPIO Libraries
+  #
+  GpioImplLib|MT6886Pkg/Library/GpioImplLib/GpioImplLib.inf
