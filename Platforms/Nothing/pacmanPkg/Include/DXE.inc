@@ -23,8 +23,7 @@
   INF ArmPkg/Drivers/TimerDxe/TimerDxe.inf
 
   INF MediaTekPkg/Drivers/SpmiDxe/SpmiDxe.inf
-  # INF MediaTekPkg/Drivers/PmicWrapperDxe/PmicWrapperDxe.inf
-  # INF MediaTekPkg/Drivers/MT6328PmicDxe/MT6328PmicDxe.inf
+  INF MediaTekPkg/Drivers/MT6363PmicDxe/MT6363PmicDxe.inf
 
 !if $(USE_CUSTOM_DISPLAY_DRIVER) == 0
   INF SiliciumPkg/Drivers/SimpleFbDxe/SimpleFbDxe.inf

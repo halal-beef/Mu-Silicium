@@ -21,3 +21,7 @@
   BaseMemoryLib
   UefiLib
   DebugLib
+  UefiBootServicesTableLib
+
+[Protocols]
+  gMediaTekPmicProtocolGuid

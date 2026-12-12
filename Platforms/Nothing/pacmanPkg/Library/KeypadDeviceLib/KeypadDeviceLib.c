@@ -6,6 +6,9 @@
 #include <Library/DebugLib.h>
 #include <Library/IoLib.h>
 #include <Library/MemoryMapHelperLib.h>
+#include <Library/UefiBootServicesTableLib.h>
+
+#include <Protocol/MtkPmic.h>
 
 //
 // Keypad Matrix Registers
@@ -13,13 +16,22 @@
 #define KP_MEM1       0x04
 #define KP_MEM_STRIDE 0x04
 #define KP_MEM_COUNT  5
+
 #define KEY_VOLUME_DOWN 0x00
+
+#define KEY_SOURCE_MATRIX    0
+#define KEY_SOURCE_PMIC      1
+
+#define PMIC_KEY_POWER       1
+#define PMIC_KEY_HOME        2
 
 STATIC EFI_MEMORY_REGION_DESCRIPTOR mKeypadRegion;
 
 typedef struct {
   KEY_CONTEXT EfiKeyContext;
   UINT32      HardwareKey;
+  UINT8       Source;
+  UINT8       PmicKey;
 } KEY_CONTEXT_PRIVATE;
 
 UINTN gBitmapScanCodes[BITMAP_NUM_WORDS(0x18)]    = {0};
@@ -182,12 +194,15 @@ STATIC KEY_CONTEXT_PRIVATE KeyContextVolumeDown;
 STATIC KEY_CONTEXT_PRIVATE KeyContextPower;
 
 STATIC KEY_CONTEXT_PRIVATE *KeyList[] = { &KeyContextVolumeUp, &KeyContextVolumeDown, &KeyContextPower };
+STATIC MTK_PMIC_PROTOCOL *mPmicProtocol;
 
 STATIC
 VOID
 KeypadInitializeKeyContextPrivate (KEY_CONTEXT_PRIVATE *Context)
 {
   Context->HardwareKey = 0;
+  Context->Source      = KEY_SOURCE_MATRIX;
+  Context->PmicKey     = 0;
 }
 
 STATIC
@@ -255,6 +270,16 @@ KeypadDeviceConstructor ()
   /// Volume Down Button
   StaticContext              = KeypadKeyCodeToKeyContext (116);
   StaticContext->HardwareKey = KEY_VOLUME_DOWN;
+  StaticContext->Source      = KEY_SOURCE_MATRIX;
+
+  // Volume Up and Power are provided by the PMIC protocol.
+  StaticContext          = KeypadKeyCodeToKeyContext (115);
+  StaticContext->Source  = KEY_SOURCE_PMIC;
+  StaticContext->PmicKey = PMIC_KEY_HOME;
+
+  StaticContext          = KeypadKeyCodeToKeyContext (117);
+  StaticContext->Source  = KEY_SOURCE_PMIC;
+  StaticContext->PmicKey = PMIC_KEY_POWER;
 
   return RETURN_SUCCESS;
 }
@@ -263,10 +288,46 @@ EFI_STATUS
 EFIAPI
 KeypadDeviceReset (KEYPAD_DEVICE_PROTOCOL *This)
 {
+  LibKeyInitializeKeyContext (&KeyContextVolumeUp.EfiKeyContext);
+  KeyContextVolumeUp.EfiKeyContext.KeyData.Key.ScanCode = SCAN_UP;
+
   LibKeyInitializeKeyContext(&KeyContextVolumeDown.EfiKeyContext);
   KeyContextVolumeDown.EfiKeyContext.KeyData.Key.ScanCode = SCAN_DOWN;
 
+  LibKeyInitializeKeyContext (&KeyContextPower.EfiKeyContext);
+  KeyContextPower.EfiKeyContext.KeyData.Key.ScanCode = SCAN_ESC;
+
   return EFI_SUCCESS;
+}
+
+STATIC
+BOOLEAN
+KeypadKeyPressed (
+  IN KEY_CONTEXT_PRIVATE  *Context
+  )
+{
+  EFI_STATUS Status;
+  BOOLEAN    Pressed;
+
+  if (Context->Source == KEY_SOURCE_MATRIX) {
+    return KeypadMatrixKeyPressed (Context->HardwareKey);
+  }
+
+  if (mPmicProtocol == NULL) {
+    Status = gBS->LocateProtocol (&gMediaTekPmicProtocolGuid, NULL, (VOID **)&mPmicProtocol);
+    if (EFI_ERROR (Status)) {
+      return FALSE;
+    }
+  }
+
+  Pressed = FALSE;
+  if (Context->PmicKey == PMIC_KEY_POWER) {
+    mPmicProtocol->PowerButtonPressed (&Pressed);
+  } else if (Context->PmicKey == PMIC_KEY_HOME) {
+    mPmicProtocol->HomeButtonPressed (&Pressed);
+  }
+
+  return Pressed;
 }
 
 EFI_STATUS
@@ -277,13 +338,14 @@ KeypadDeviceGetKeys (
 {
   KEY_CONTEXT_PRIVATE *Context;
 
+  Context = &KeyContextVolumeUp;
+  LibKeyUpdateKeyStatus (&Context->EfiKeyContext, KeypadReturnApi, KeypadKeyPressed (Context), Delta);
+
   Context = &KeyContextVolumeDown;
-  LibKeyUpdateKeyStatus (
-    &Context->EfiKeyContext,
-    KeypadReturnApi,
-    KeypadMatrixKeyPressed (Context->HardwareKey),
-    Delta
-    );
+  LibKeyUpdateKeyStatus (&Context->EfiKeyContext, KeypadReturnApi, KeypadKeyPressed (Context), Delta);
+
+  Context = &KeyContextPower;
+  LibKeyUpdateKeyStatus (&Context->EfiKeyContext, KeypadReturnApi, KeypadKeyPressed (Context), Delta);
 
   return EFI_SUCCESS;
 }
