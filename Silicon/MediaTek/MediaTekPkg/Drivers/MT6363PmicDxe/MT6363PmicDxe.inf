@@ -8,6 +8,7 @@
 
 [Sources]
   MT6363PmicDxe.c
+  MT6363PmicDxe.h
 
 [Packages]
   MdePkg/MdePkg.dec
@@ -15,6 +16,8 @@
   MediaTekPkg/MediaTekPkg.dec
 
 [LibraryClasses]
+  BaseLib
+  TimerLib
   UefiBootServicesTableLib
   UefiDriverEntryPoint
 
