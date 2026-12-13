@@ -35,6 +35,7 @@
   # Storage Libraries
   #
   MsdcImplLib|MediaTekNullPkg/Library/MsdcImplNullLib/MsdcImplNullLib.inf
+  UfsImplLib|MediaTekNullPkg/Library/UfsImplNullLib/UfsImplNullLib.inf
 
   #
   # PMIC Libraries
