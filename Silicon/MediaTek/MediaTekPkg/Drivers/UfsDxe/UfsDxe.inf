@@ -1,0 +1,51 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = UfsDxe
+  FILE_GUID = BDC84D31-0956-42D3-9DC8-79B0C45E20AC
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = InitUfsDriver
+
+[Sources]
+  UfsDxe.c
+  UfsDxe.h
+  UfsResponse.c
+  UfsResponse.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  UefiBootServicesTableLib
+  BaseLib
+  BaseMemoryLib
+  CacheMaintenanceLib
+  DebugLib
+  DevicePathLib
+  IoLib
+  MemoryAllocationLib
+  TimerLib
+  UfsImplLib
+
+[Protocols]
+  gMediaTekPmicProtocolGuid
+  gMediaTekClockProtocolGuid
+  gEfiBlockIoProtocolGuid
+  gEfiDiskInfoProtocolGuid
+  gEfiDevicePathProtocolGuid
+
+[Guids]
+  gEfiDiskInfoUfsInterfaceGuid
+  gEfiUfsLU0Guid
+  gEfiUfsLU1Guid
+  gEfiUfsLU2Guid
+  gEfiUfsLU3Guid
+  gEfiUfsLU4Guid
+  gEfiUfsLU5Guid
+  gEfiUfsLU6Guid
+  gEfiUfsLU7Guid
+
+[Depex]
+  gMediaTekClockProtocolGuid AND gMediaTekPmicProtocolGuid
