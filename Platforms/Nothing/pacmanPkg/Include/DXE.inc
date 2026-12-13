@@ -25,6 +25,14 @@
   INF MediaTekPkg/Drivers/SpmiDxe/SpmiDxe.inf
   INF MediaTekPkg/Drivers/MT6363PmicDxe/MT6363PmicDxe.inf
 
+  INF MediaTekPkg/Drivers/ClockDxe/ClockDxe.inf
+
+  INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
+  INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
+  INF MediaTekPkg/Drivers/UfsDxe/UfsDxe.inf
+  INF FatPkg/EnhancedFatDxe/Fat.inf
+  INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
+
 !if $(USE_CUSTOM_DISPLAY_DRIVER) == 0
   INF SiliciumPkg/Drivers/SimpleFbDxe/SimpleFbDxe.inf
 !endif
