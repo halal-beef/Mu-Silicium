@@ -7,6 +7,7 @@ typedef enum {
   ClkInfraCfgAo,
   ClkUfsAo,
   ClkUfsPdn,
+  ClkPeriCfgAo,
   ClkMax,
 } MTK_CLOCK_CONTROLLER_TYPE;
 

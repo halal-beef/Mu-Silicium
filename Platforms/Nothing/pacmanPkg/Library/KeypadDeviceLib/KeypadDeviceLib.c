@@ -61,9 +61,9 @@ KeySetState (
 
   if (UnicodeChar && UnicodeChar < 0x7f) {
     if (Value) {
-      BitmapSet(gBitmapUnicodeChars, ScanCode);
+      BitmapSet(gBitmapUnicodeChars, UnicodeChar);
     } else {
-      BitmapClear(gBitmapUnicodeChars, ScanCode);
+      BitmapClear(gBitmapUnicodeChars, UnicodeChar);
     }
   }
 }
@@ -82,7 +82,7 @@ KeyGetState (
   }
 
   if (UnicodeChar && UnicodeChar < 0x7f) {
-    if (!BitmapTest(gBitmapUnicodeChars, ScanCode)) {
+    if (!BitmapTest(gBitmapUnicodeChars, UnicodeChar)) {
       return FALSE;
     }
   }
@@ -295,7 +295,7 @@ KeypadDeviceReset (KEYPAD_DEVICE_PROTOCOL *This)
   KeyContextVolumeDown.EfiKeyContext.KeyData.Key.ScanCode = SCAN_DOWN;
 
   LibKeyInitializeKeyContext (&KeyContextPower.EfiKeyContext);
-  KeyContextPower.EfiKeyContext.KeyData.Key.ScanCode = SCAN_ESC;
+  KeyContextPower.EfiKeyContext.KeyData.Key.UnicodeChar = CHAR_CARRIAGE_RETURN;
 
   return EFI_SUCCESS;
 }

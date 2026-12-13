@@ -1,0 +1,27 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = UsbfnImplLib
+  FILE_GUID = 48c5604f-e988-48c4-aeaf-8abea1d30a15
+  MODULE_TYPE = DXE_DRIVER
+  LIBRARY_CLASS = UsbfnImplLib|DXE_DRIVER
+
+[Sources]
+  UsbfnImplLib.c
+  UsbfnImplLib.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  DebugLib
+  IoLib
+  MemoryMapHelperLib
+  TimerLib
+  UefiBootServicesTableLib
+
+[Protocols]
+  gMediaTekClockProtocolGuid
+  gMediaTekPmicProtocolGuid

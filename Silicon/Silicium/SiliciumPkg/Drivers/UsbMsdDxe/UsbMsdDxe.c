@@ -138,6 +138,8 @@ UsbMsdAssignBlkIoHandle (
   Dev->Luns[Lun].BlkIo   = BlkIo;
   Dev->Luns[Lun].Present = TRUE;
   UsbMsdReadDiskInfo (&Dev->Luns[Lun]);
+  DEBUG ((EFI_D_INFO, "USBMSD: export lun=%u blocks=%lx block-size=%u\n",
+          Lun, BlkIo->Media->LastBlock + 1, BlkIo->Media->BlockSize));
 
   UsbMsdSetSense (Dev, (UINT8)Lun, 0x06, 0x28, 0x00);
 

@@ -61,3 +61,4 @@
   GpioImplLib|MT6886Pkg/Library/GpioImplLib/GpioImplLib.inf
   ClockImplLib|MT6886Pkg/Library/ClockImplLib/ClockImplLib.inf
   UfsImplLib|MT6886Pkg/Library/UfsImplLib/UfsImplLib.inf
+  UsbfnImplLib|MT6886Pkg/Library/UsbfnImplLib/UsbfnImplLib.inf

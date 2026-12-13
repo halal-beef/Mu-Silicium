@@ -1,0 +1,40 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = UsbfnMtu3Dxe
+  FILE_GUID = 21734528-f4ac-48fc-a5bb-686e3c1aee47
+  MODULE_TYPE = DXE_DRIVER
+  ENTRY_POINT = InitUsbfnMtu3Driver
+
+[Sources]
+  UsbfnMtu3Dxe.c
+  UsbfnMtu3Dxe.h
+  Mtu3Core.c
+  Mtu3Endpoint.c
+  Mtu3Registers.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+
+[LibraryClasses]
+  BaseLib
+  BaseMemoryLib
+  CacheMaintenanceLib
+  DebugLib
+  IoLib
+  MemoryAllocationLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiDriverEntryPoint
+  UsbfnImplLib
+
+[Protocols]
+  gEfiUsbFunctionIoProtocolGuid
+  gMediaTekClockProtocolGuid
+  gMediaTekPmicProtocolGuid
+
+[Guids]
+  gEfiEventExitBootServicesGuid
+
+[Depex]
+  gMediaTekClockProtocolGuid AND gMediaTekPmicProtocolGuid

@@ -130,6 +130,10 @@ UsbMsdHandleStandardRequest (
   UINTN      Length;
   UINT16     Status16;
   UINT8      Config;
+  BOOLEAN    Halted;
+  BOOLEAN    InHalted;
+  BOOLEAN    OutHalted;
+  EFI_USBFN_ENDPOINT_DIRECTION Direction;
 
   switch (Request->Request) {
     case USB_REQ_GET_DESCRIPTOR:
@@ -181,21 +185,60 @@ UsbMsdHandleStandardRequest (
       // Bus powered, no Remote Wakeup.
       //
       Status16 = 0;
+      if ((Request->RequestType & USBMSD_REQ_TARGET_MASK) == USB_TARGET_ENDPOINT &&
+          (Request->Index & 0x0F) == USBMSD_BULK_EP) {
+        Direction = (Request->Index & USB_ENDPOINT_DIR_IN) != 0 ?
+                    EfiUsbEndpointDirectionDeviceTx : EfiUsbEndpointDirectionDeviceRx;
+        Status = Dev->UsbfnIo->GetEndpointStallState (Dev->UsbfnIo, USBMSD_BULK_EP, Direction, &Halted);
+        if (EFI_ERROR (Status)) {
+          return Status;
+        }
+
+        Status16 = Halted ? 1 : 0;
+      }
 
       return UsbMsdSendControlResponse (Dev, &Status16, sizeof (Status16), Request->Length);
 
     case USB_REQ_CLEAR_FEATURE:
       //
-      // The Host clears ENDPOINT_HALT to recover a stalled Bulk Pipe. The
-      // Controller drops the Halt, and the Transport re-arms the Command
-      // Wrapper so the next Command can be received.
+      // Function I/O clients own endpoint halt requests. Resume the pending
+      // status phase after an IN halt, or wait for both pipes during reset.
       //
       if ((Request->RequestType & USBMSD_REQ_TARGET_MASK) == USB_TARGET_ENDPOINT &&
           Request->Value == USB_FEATURE_ENDPOINT_HALT) {
-        if (Dev->State == UsbMsdStateStalled) {
-          Dev->State = UsbMsdStateWaitCbw;
+        if ((Request->Index & ~USB_ENDPOINT_DIR_IN) != USBMSD_BULK_EP || Request->Length != 0) {
+          UsbMsdStallControlEndpoint (Dev);
+          return EFI_SUCCESS;
+        }
 
-          UsbMsdQueueCbw (Dev);
+        Direction = (Request->Index & USB_ENDPOINT_DIR_IN) != 0 ?
+                    EfiUsbEndpointDirectionDeviceTx : EfiUsbEndpointDirectionDeviceRx;
+        Halted = FALSE;
+        Status = Dev->UsbfnIo->SetEndpointStallState (Dev->UsbfnIo, USBMSD_BULK_EP, Direction, &Halted);
+        if (EFI_ERROR (Status)) {
+          return Status;
+        }
+
+        if (Dev->State == UsbMsdStateWaitCsw && Direction == EfiUsbEndpointDirectionDeviceTx) {
+          return UsbMsdQueueCsw (Dev, Dev->CswStatus, Dev->DataResidue);
+        }
+
+        if (Dev->State == UsbMsdStateStalled) {
+          Status = Dev->UsbfnIo->GetEndpointStallState (Dev->UsbfnIo, USBMSD_BULK_EP,
+                                                      EfiUsbEndpointDirectionDeviceTx, &InHalted);
+          if (EFI_ERROR (Status)) {
+            return Status;
+          }
+
+          Status = Dev->UsbfnIo->GetEndpointStallState (Dev->UsbfnIo, USBMSD_BULK_EP,
+                                                      EfiUsbEndpointDirectionDeviceRx, &OutHalted);
+          if (EFI_ERROR (Status)) {
+            return Status;
+          }
+
+          if (!InHalted && !OutHalted) {
+            return UsbMsdQueueCbw (Dev);
+          }
         }
       }
 
@@ -232,6 +275,7 @@ UsbMsdHandleClassRequest (
 {
   UINT8 MaxLun;
   UINT8 Index;
+  EFI_STATUS Status;
 
   switch (Request->Request) {
     case USBMSD_REQ_GET_MAX_LUN:
@@ -253,11 +297,19 @@ UsbMsdHandleClassRequest (
       // Reset drops any Command in flight and returns to waiting for a Command
       // Wrapper, without clearing Endpoint Halts. The Host clears those itself.
       //
-      Dev->State             = UsbMsdStateWaitCbw;
+      Status = Dev->UsbfnIo->AbortTransfer (Dev->UsbfnIo, USBMSD_BULK_EP, EfiUsbEndpointDirectionDeviceTx);
+      if (EFI_ERROR (Status)) {
+        return Status;
+      }
+
+      Status = Dev->UsbfnIo->AbortTransfer (Dev->UsbfnIo, USBMSD_BULK_EP, EfiUsbEndpointDirectionDeviceRx);
+      if (EFI_ERROR (Status)) {
+        return Status;
+      }
+
+      Dev->State             = UsbMsdStateStalled;
       Dev->TransferRemaining = 0;
       Dev->TransferChunk     = 0;
-
-      UsbMsdQueueCbw (Dev);
 
       return UsbMsdAckControlRequest ();
 
@@ -311,6 +363,8 @@ UsbMsdQueueCsw (
 {
   USBMSD_CSW *Csw    = (USBMSD_CSW *)Dev->StatusBuffer;
   UINTN       Length = USBMSD_CSW_LENGTH;
+  BOOLEAN     Halted;
+  EFI_STATUS  Result;
 
   Csw->Signature   = USBMSD_CSW_SIGNATURE;
   Csw->Tag         = Dev->Cbw.Tag;
@@ -318,6 +372,16 @@ UsbMsdQueueCsw (
   Csw->Status      = Status;
 
   Dev->State = UsbMsdStateWaitCsw;
+  Dev->CswStatus = Status;
+  Dev->DataResidue = Residue;
+
+  // A failed data-IN command must first terminate its data phase with STALL.
+  // Queue its CSW only after the host clears that halt.
+  Result = Dev->UsbfnIo->GetEndpointStallState (Dev->UsbfnIo, USBMSD_BULK_EP,
+                                              EfiUsbEndpointDirectionDeviceTx, &Halted);
+  if (EFI_ERROR (Result) || Halted) {
+    return Result;
+  }
 
   return Dev->UsbfnIo->Transfer (Dev->UsbfnIo,
                                  USBMSD_BULK_EP,

@@ -42,40 +42,41 @@ MapMemoryRegion (
 {
   EFI_STATUS          Status;
   EFI_GCD_MEMORY_TYPE MemoryType;
-  UINT64              MemoryAttribute[2];
+  UINT64              MemoryAttribute;
 
   // Set Memory Region Details
   switch (Type) {
     case EfiConventionalMemory:
       MemoryType         = EfiGcdMemoryTypeSystemMemory;
-      MemoryAttribute[0] = ARM_MEMORY_REGION_ATTRIBUTE_WRITE_BACK;
-      MemoryAttribute[1] = EFI_MEMORY_WB;
+      MemoryAttribute    = EFI_MEMORY_WB;
       break;
 
     case EfiMemoryMappedIO:
       MemoryType         = EfiGcdMemoryTypeMemoryMappedIo;
-      MemoryAttribute[0] = ARM_MEMORY_REGION_ATTRIBUTE_DEVICE;
-      MemoryAttribute[1] = EFI_MEMORY_UC;
+      MemoryAttribute    = EFI_MEMORY_UC;
       break;
 
     default:
       return EFI_UNSUPPORTED;
   }
 
-  // Add new Memory Space
-  Status = gDS->AddMemorySpace (MemoryType, Address, Length, 0xF);
+  // Establish the CPU mapping before publishing conventional memory.
+  // AddMemorySpace makes system memory immediately allocatable; page table
+  // construction itself allocates pages and must not receive unmapped RAM.
+  // ArmSetMemoryAttributes takes EFI_MEMORY_* flags, not ARM region enums.
+  Status = ArmSetMemoryAttributes (Address, Length, MemoryAttribute, 0);
   if (EFI_ERROR (Status)) {
     return Status;
   }
 
-  // Set Memory Attributes
-  Status = ArmSetMemoryAttributes (Address, Length, MemoryAttribute[0], 0);
+  Status = gDS->AddMemorySpace (MemoryType, Address, Length,
+                               EFI_MEMORY_UC | EFI_MEMORY_WC | EFI_MEMORY_WT | EFI_MEMORY_WB);
   if (EFI_ERROR (Status)) {
     return Status;
   }
 
   // Set Memory Space Attributes
-  Status = gDS->SetMemorySpaceAttributes (Address, Length, MemoryAttribute[1]);
+  Status = gDS->SetMemorySpaceAttributes (Address, Length, MemoryAttribute);
   if (EFI_ERROR (Status)) {
     return Status;
   }

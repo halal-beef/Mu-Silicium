@@ -464,7 +464,8 @@ UsbMsdContinueDataTransfer (
                                 Chunk,
                                 Dev->DataBuffer);
     if (EFI_ERROR (Status)) {
-      DEBUG ((EFI_D_ERROR, "%a: ReadBlocks Failed! Status = %r\n", __FUNCTION__, Status));
+      DEBUG ((EFI_D_ERROR, "USBMSD: read failed lun=%u lba=%lx bytes=%u status=%r\n",
+              Dev->TransferLun, Dev->TransferLba, Chunk, Status));
 
       return UsbMsdFailCommand (Dev, SCSI_SENSE_MEDIUM_ERROR, SCSI_ASC_NO_ADDITIONAL_SENSE, 0);
     }

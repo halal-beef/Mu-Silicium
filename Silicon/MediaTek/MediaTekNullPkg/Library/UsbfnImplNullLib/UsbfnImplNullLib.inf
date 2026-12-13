@@ -1,0 +1,13 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = UsbfnImplNullLib
+  FILE_GUID = 2435b1e7-19c6-4bab-ba61-d01ea0997bb0
+  MODULE_TYPE = DXE_DRIVER
+  LIBRARY_CLASS = UsbfnImplLib|DXE_DRIVER
+
+[Sources]
+  UsbfnImplNullLib.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MediaTekPkg/MediaTekPkg.dec

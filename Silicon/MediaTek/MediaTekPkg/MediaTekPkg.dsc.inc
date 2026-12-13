@@ -36,6 +36,7 @@
   #
   MsdcImplLib|MediaTekNullPkg/Library/MsdcImplNullLib/MsdcImplNullLib.inf
   UfsImplLib|MediaTekNullPkg/Library/UfsImplNullLib/UfsImplNullLib.inf
+  UsbfnImplLib|MediaTekNullPkg/Library/UsbfnImplNullLib/UsbfnImplNullLib.inf
 
   #
   # PMIC Libraries
@@ -56,3 +57,5 @@
   MediaTekPkg/Drivers/MT6363PmicDxe/MT6363PmicDxe.inf
   MediaTekPkg/Drivers/MsdcDxe/MsdcDxe.inf
   MediaTekPkg/Drivers/UfsDxe/UfsDxe.inf
+
+  MediaTekPkg/Drivers/UsbfnMtu3Dxe/UsbfnMtu3Dxe.inf

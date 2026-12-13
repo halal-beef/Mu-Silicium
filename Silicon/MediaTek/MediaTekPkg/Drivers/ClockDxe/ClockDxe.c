@@ -649,13 +649,13 @@ InitClockDriver (
   for (UINTN Index = 0; Index < gClockCount; Index++) {
     MTK_CLOCK_CONTROLLER_TYPE Controller = gClocks[Index].Controller;
 
-    if (Controller != ClkUfsAo && Controller != ClkUfsPdn)
+    if (Controller != ClkUfsAo && Controller != ClkUfsPdn && Controller != ClkPeriCfgAo)
       continue;
 
     if (mClockControllersRegions[Controller].Address != 0)
      continue;
 
-    Status = LocateMemoryRegionByName (Controller == ClkUfsAo ? "UFS AO" : "UFS PDN", &mClockControllersRegions[Controller]);
+    Status = LocateMemoryRegionByName (Controller == ClkUfsAo ? "UFS AO" : (Controller == ClkUfsPdn ? "UFS PDN" : "Peri Cfg AO"), &mClockControllersRegions[Controller]);
     if (EFI_ERROR (Status))
       return Status;
   }

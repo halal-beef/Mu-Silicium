@@ -70,7 +70,7 @@
   #
   # ACPI Tables
   #
-  #pacman/AcpiTables.inf
+  pacman/AcpiTables.inf
 
   #
   # Input

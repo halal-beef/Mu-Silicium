@@ -84,6 +84,21 @@ PmicUpdateBits (UINT16 Register, UINT8 Mask, UINT8 Value)
 }
 
 STATIC EFI_STATUS
+CompanionUpdateBits (UINT16 Register, UINT8 Mask, UINT8 Value)
+{
+  EFI_STATUS Status;
+  UINT8 Current;
+
+  Status = mSpmiProtocol->Read8 (mSpmiProtocol, MT6368_SPMI_SLAVE_ID, Register, &Current);
+  if (EFI_ERROR (Status)) {
+    return Status;
+  }
+
+  return mSpmiProtocol->Write8 (mSpmiProtocol, MT6368_SPMI_SLAVE_ID,
+                               Register, (Current & ~Mask) | (Value & Mask));
+}
+
+STATIC EFI_STATUS
 PmicWriteKey (UINT16 Register, UINT16 Key)
 {
   EFI_STATUS Status;
@@ -136,7 +151,11 @@ RegulatorSetEnable (CONST CHAR8 *Name, BOOLEAN Enable)
     return EFI_NOT_FOUND;
   }
 
-  if (Regulator->Kind == MT6363_CURRENT_SINK)
+  if (Regulator->Kind == MT6368_VOLTAGE_STANDARD) {
+    Mask = Regulator->EnableMask | (Enable ? MT6368_VUSB_LOW_POWER : 0);
+    Status = CompanionUpdateBits (Regulator->EnableRegister, Mask, Enable ? Regulator->EnableMask : 0);
+  }
+  else if (Regulator->Kind == MT6363_CURRENT_SINK)
   {
     Status = SetCurrentSinkEnable (Enable);
   }
@@ -179,7 +198,7 @@ RegulatorIsEnabled (CONST CHAR8 *Name, BOOLEAN *Enabled)
     return EFI_NOT_FOUND;
   }
 
-  Status = mSpmiProtocol->Read8 (mSpmiProtocol, MT6363_SPMI_SLAVE_ID, Regulator->EnableRegister, &Value);
+  Status = mSpmiProtocol->Read8 (mSpmiProtocol, Regulator->Kind == MT6368_VOLTAGE_STANDARD ? MT6368_SPMI_SLAVE_ID : MT6363_SPMI_SLAVE_ID, Regulator->EnableRegister, &Value);
   if (EFI_ERROR (Status))
   {
     return Status;
@@ -306,7 +325,11 @@ RegulatorSetVoltage (CONST CHAR8 *Name, UINT32 Voltage)
     }
   }
 
-  Status = PmicUpdateBits (Regulator->VoltageRegister, Mask, (UINT8)(Selector << Shift));
+  if (Regulator->Kind == MT6368_VOLTAGE_STANDARD) {
+    Status = CompanionUpdateBits (Regulator->VoltageRegister, Mask, (UINT8)(Selector << Shift));
+  } else {
+    Status = PmicUpdateBits (Regulator->VoltageRegister, Mask, (UINT8)(Selector << Shift));
+  }
   if (!EFI_ERROR (Status) && Regulator->Kind == MT6363_VOLTAGE_VA15)
   {
     Status = PmicUpdateBits (MT6363_BUCK_EFUSE_RSV1, MT6363_BUCK_EFUSE_MASK, (UINT8)Selector);
@@ -352,7 +375,7 @@ RegulatorGetVoltage (CONST CHAR8 *Name, UINT32 *Voltage)
   Status = GetVoltageField (Regulator, &Mask, &Shift);
   if (!EFI_ERROR (Status))
   {
-    Status = mSpmiProtocol->Read8 (mSpmiProtocol, MT6363_SPMI_SLAVE_ID, Regulator->VoltageRegister, &Value);
+    Status = mSpmiProtocol->Read8 (mSpmiProtocol, Regulator->Kind == MT6368_VOLTAGE_STANDARD ? MT6368_SPMI_SLAVE_ID : MT6363_SPMI_SLAVE_ID, Regulator->VoltageRegister, &Value);
   }
 
   if (EFI_ERROR (Status))
