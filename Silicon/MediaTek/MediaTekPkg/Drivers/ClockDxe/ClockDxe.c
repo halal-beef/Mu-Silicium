@@ -646,6 +646,20 @@ InitClockDriver (
     return Status;
   }
 
+  for (UINTN Index = 0; Index < gClockCount; Index++) {
+    MTK_CLOCK_CONTROLLER_TYPE Controller = gClocks[Index].Controller;
+
+    if (Controller != ClkUfsAo && Controller != ClkUfsPdn)
+      continue;
+
+    if (mClockControllersRegions[Controller].Address != 0)
+     continue;
+
+    Status = LocateMemoryRegionByName (Controller == ClkUfsAo ? "UFS AO" : "UFS PDN", &mClockControllersRegions[Controller]);
+    if (EFI_ERROR (Status))
+      return Status;
+  }
+
   // Register Clock Protocol
   Status = gBS->InstallMultipleProtocolInterfaces (&ImageHandle, &gMediaTekClockProtocolGuid, &mClock, NULL);
   if (EFI_ERROR (Status)) {
