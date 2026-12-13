@@ -59,3 +59,5 @@
   # GPIO Libraries
   #
   GpioImplLib|MT6886Pkg/Library/GpioImplLib/GpioImplLib.inf
+  ClockImplLib|MT6886Pkg/Library/ClockImplLib/ClockImplLib.inf
+  UfsImplLib|MT6886Pkg/Library/UfsImplLib/UfsImplLib.inf
