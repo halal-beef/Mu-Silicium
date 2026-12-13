@@ -1,0 +1,28 @@
+[Defines]
+  INF_VERSION = 0x00010005
+  BASE_NAME = UfsImplLib
+  FILE_GUID = 4457c414-26ce-4c4c-bcd4-b69b57f8e946
+  MODULE_TYPE = DXE_DRIVER
+  LIBRARY_CLASS = UfsImplLib|DXE_DRIVER
+
+[Sources]
+  UfsImplLib.c
+  UfsImplLib.h
+
+[Packages]
+  MdePkg/MdePkg.dec
+  MediaTekPkg/MediaTekPkg.dec
+  SiliciumPkg/SiliciumPkg.dec
+
+[LibraryClasses]
+  IoLib
+  TimerLib
+  DebugLib
+  BaseMemoryLib
+  ArmSmcLib
+  UefiBootServicesTableLib
+  MemoryMapHelperLib
+
+[Protocols]
+  gMediaTekClockProtocolGuid
+  gMediaTekPmicProtocolGuid
